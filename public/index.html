@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plow Dashboard</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--tx:#e2e8f0;--mut:#94a3b8;--pri:#38bdf8}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+h1,h2,h3{margin:0 0 12px}.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.center{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}
+button,input,select,textarea{font:inherit;border-radius:8px;border:1px solid var(--line);background:#0b1220;color:var(--tx);padding:10px 12px}
+button{cursor:pointer;background:var(--pri);color:#04243a;border:0;font-weight:600}button.sec{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+button.red{background:#ef4444;color:#fff}button.sm{padding:5px 10px;font-size:13px}button.big{padding:18px 28px;font-size:18px;min-width:240px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:10px;align-items:center}
+.nav button{background:transparent;color:var(--mut);border:1px solid transparent}.nav button.on{background:var(--card);color:var(--pri);border-color:var(--line)}.sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.grow{flex:1;min-width:150px}.mut{color:var(--mut);font-size:13px}
+.chip{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#04243a}
+.scheduled{background:#fbbf24}.working{background:#38bdf8}.done{background:#4ade80}.draft{background:#cbd5e1}.sent{background:#fb923c}.paid{background:#4ade80}
+.job{border-left:8px solid var(--c);}.day{margin:18px 0 8px;color:var(--pri);font-weight:700}
+.pin{font-size:30px;text-align:center;letter-spacing:14px;width:190px}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}
+.modal .card{width:100%;max-width:440px;max-height:92vh;overflow:auto}label{display:block;margin:8px 0 3px;color:var(--mut);font-size:13px}input,select,textarea{width:100%}
+.err{color:#f87171;min-height:20px}.full{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto}
+</style></head><body><div id="app"></div>
+<script>
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let token = sessionStorage.getItem('t'), role = sessionStorage.getItem('r'), D = null, tab = 'schedule', timer = null, dismissed = new Set();
+async function api(p, m = 'GET', b) {
+  const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: b ? JSON.stringify(b) : undefined });
+  if (r.status === 401 && token) { logout(); throw new Error('Session expired'); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Error');
+  return r;
+}
+const j = async (...a) => (await api(...a)).json();
+function logout() { sessionStorage.clear(); token = role = null; clearInterval(timer); document.querySelectorAll('.modal,.full').forEach(e => e.remove()); chooser(); }
+const fmtD = d => new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+const fmtT = t => new Date('2000-01-01T' + t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const money = n => n == null ? '—' : '$' + Number(n).toFixed(2);
+const label = s => ({ scheduled: 'Scheduled', working: 'Working on it', done: 'Done', draft: 'Needs price', sent: 'Sent', paid: 'Paid' }[s]);
+
+function chooser() {
+  $app.innerHTML = `<div class="center"><h1>❄️ Plow Dashboard</h1><p class="mut">Internal use only</p>
+  <button class="big" id="s">Staff Login</button><button class="big sec" id="m">Management Login</button></div>`;
+  s.onclick = staffLogin; m.onclick = mgmtLogin;
+}
+async function mgmtLogin() {
+  $app.innerHTML = `<div class="center"><h2>Management Code</h2><input id="c" class="pin" inputmode="numeric" maxlength="4" type="password" autofocus>
+  <div class="err" id="e"></div><button class="sec" id="b">Back</button></div>`;
+  b.onclick = chooser;
+  c.oninput = async () => { if (c.value.length < 4) return;
+    try { const r = await fetch('/api/login/mgmt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c.value }) }); const d = await r.json();
+      if (!r.ok) throw new Error(d.error); token = d.token; role = 'mgmt'; sessionStorage.setItem('t', token); sessionStorage.setItem('r', role); mgmtApp();
+    } catch (x) { e.textContent = x.message; c.value = ''; } };
+}
+async function staffLogin() {
+  const names = await (await fetch('/api/staff-names')).json();
+  $app.innerHTML = `<div class="center"><h2>Staff Login</h2><select id="n" style="max-width:260px">${names.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('') || '<option value="">No staff yet</option>'}</select>
+  <input id="c" class="pin" inputmode="numeric" maxlength="4" type="password" placeholder="••••"><div class="err" id="e"></div><button class="sec" id="b">Back</button></div>`;
+  b.onclick = chooser;
+  c.oninput = async () => { if (c.value.length < 4) return;
+    try { const r = await fetch('/api/login/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staffId: n.value, pin: c.value }) }); const d = await r.json();
+      if (!r.ok) throw new Error(d.error); token = d.token; role = 'staff'; sessionStorage.setItem('t', token); sessionStorage.setItem('r', role); staffApp();
+    } catch (x) { e.textContent = x.message; c.value = ''; } };
+}
+
+// ---------- shared UI ----------
+function schedule(jobs, staff, showStaff) {
+  if (!jobs.length) return '<div class="card mut">Nothing scheduled.</div>';
+  const days = {}; [...jobs].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).forEach(x => (days[x.date] = days[x.date] || []).push(x));
+  const today = new Date().toLocaleDateString('en-CA');
+  return Object.keys(days).map(d => `<div class="day">${fmtD(d)}${d === today ? ' · Today' : ''}</div>` + days[d].map(x => {
+    const s = staff.find(y => y.id === x.staffId);
+    return `<div class="card job" style="--c:${s ? s.color : '#64748b'}"><div class="row"><div class="grow"><b>${fmtT(x.time)}</b> · ${esc(x.clientName)}${x.location ? `<div class="mut">📍 ${esc(x.location)}</div>` : ''}${x.notes ? `<div class="mut">${esc(x.notes)}</div>` : ''}</div>
+    ${showStaff ? `<span class="mut">${s ? esc(s.name) : 'Unassigned'}</span>` : ''}<span class="chip ${x.status}">${label(x.status)}</span></div></div>`;
+  }).join('')).join('');
+}
+function modal(title, fields, onSave, extra = '') {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="card"><h3>${title}</h3>${fields.map(f => `<label>${f.l}</label>` + (f.t === 'select' ? `<select id="f_${f.k}">${f.o.map(o => `<option value="${esc(o[0])}" ${o[0] == f.v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>` :
+    f.t === 'area' ? `<textarea id="f_${f.k}" rows="3">${esc(f.v)}</textarea>` : `<input id="f_${f.k}" type="${f.t || 'text'}" value="${esc(f.v)}" ${f.max ? `maxlength="${f.max}"` : ''} ${f.list ? 'list="dl"' : ''}>`)).join('')}
+    ${extra}<div class="err" id="err"></div><div class="row"><button id="ok">Save</button><button class="sec" id="no">Cancel</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector('#no').onclick = () => m.remove();
+  m.querySelector('#ok').onclick = async () => { const o = {}; fields.forEach(f => o[f.k] = m.querySelector('#f_' + f.k).value);
+    try { await onSave(o); m.remove(); } catch (e) { m.querySelector('#err').textContent = e.message; } };
+}
+
+// ---------- management ----------
+async function mgmtApp() {
+  D = await j('/data');
+  const tabs = [['invoices', 'Invoices'], ['schedule', 'Schedule'], ['sched-m', 'Schedule Management'], ['staff', 'Staff Management'], ['customers', 'Customers']];
+  const draw = () => {
+    $app.innerHTML = `<div class="wrap"><div class="nav">${tabs.map(t => `<button data-t="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}${t[0] === 'invoices' && D.invoices.some(i => i.status === 'draft') ? ' 🔴' : ''}</button>`).join('')}<span class="sp"></span><button class="sec sm" id="lo">Log out</button></div><div id="v"></div></div>`;
+    document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); }); lo.onclick = logout;
+    ({ invoices, schedule: () => v.innerHTML = '<h2>Schedule</h2>' + schedule(D.jobs, D.staff, true), 'sched-m': schedM, staff: staffM, customers: custM })[tab](draw);
+  };
+  const refresh = async () => { if (role !== 'mgmt') return; try { D = await j('/data'); if (!document.querySelector('.modal') && !document.activeElement.matches?.('input')) draw(); } catch {} };
+  clearInterval(timer); timer = setInterval(refresh, 20000); draw();
+  window.reload = async () => { D = await j('/data'); draw(); };
+}
+function invoices() {
+  const L = [...D.invoices].reverse();
+  v.innerHTML = '<h2>Invoices</h2><p class="mut">Invoices are created automatically when staff mark a job done. Enter the price and download — it is then marked as sent.</p>' + (L.map(i => `<div class="card"><div class="row"><div class="grow"><b>#${i.number} · ${esc(i.clientName)}</b><div class="mut">${new Date(i.createdAt).toLocaleDateString()}</div></div>
+  ${i.status === 'draft' ? `<input style="width:110px" id="p${i.id}" type="number" min="0" step="0.01" placeholder="Price $"><button class="sm" data-dl="${i.id}">Download</button>` : `<b>${money(i.price)}</b><button class="sec sm" data-dl="${i.id}">Re-download</button>`}
+  <span class="chip ${i.status}">${label(i.status)}</span>
+  ${i.status === 'sent' ? `<button class="sm" data-paid="${i.id}">Mark paid</button>` : ''}${i.status === 'paid' ? `<button class="sec sm" data-unpaid="${i.id}">Undo</button>` : ''}</div></div>`).join('') || '<div class="card mut">No invoices yet.</div>');
+  v.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => { const id = b.dataset.dl, pi = document.getElementById('p' + id);
+    try { const r = await api(`/invoices/${id}/download`, 'POST', { price: pi ? pi.value : undefined }); const blob = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'Invoice-' + D.invoices.find(x => x.id === id).number + '.pdf'; a.click(); await window.reload(); } catch (e) { alert(e.message); } });
+  v.querySelectorAll('[data-paid]').forEach(b => b.onclick = async () => { await j(`/invoices/${b.dataset.paid}/paid`, 'PUT', {}); window.reload(); });
+  v.querySelectorAll('[data-unpaid]').forEach(b => b.onclick = async () => { await j(`/invoices/${b.dataset.unpaid}/paid`, 'PUT', { paid: false }); window.reload(); });
+}
+function jobFields(x = {}) {
+  return [{ k: 'clientName', l: 'Client name', v: x.clientName, list: 1 }, { k: 'staffId', l: 'Staff member', t: 'select', v: x.staffId, o: [['', 'Unassigned'], ...D.staff.map(s => [s.id, s.name])] },
+  { k: 'date', l: 'Date', t: 'date', v: x.date }, { k: 'time', l: 'Time', t: 'time', v: x.time }, { k: 'location', l: 'Location / address (optional)', v: x.location }, { k: 'notes', l: 'Notes (optional)', t: 'area', v: x.notes }];
+}
+const dl = () => `<datalist id="dl">${D.customers.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>`;
+function schedM() {
+  v.innerHTML = `<div class="row"><h2 class="grow">Schedule Management</h2><button id="add">+ Add job</button></div>` + (D.jobs.length ? [...D.jobs].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map(x => {
+    const s = D.staff.find(y => y.id === x.staffId);
+    return `<div class="card job" style="--c:${s ? s.color : '#64748b'}"><div class="row"><div class="grow"><b>${esc(x.clientName)}</b><div class="mut">${fmtD(x.date)} · ${fmtT(x.time)} · ${s ? esc(s.name) : 'Unassigned'}</div></div><span class="chip ${x.status}">${label(x.status)}</span>
+    <button class="sec sm" data-e="${x.id}">Edit</button><button class="red sm" data-d="${x.id}">Delete</button></div></div>`;
+  }).join('') : '<div class="card mut">No jobs yet.</div>') + dl();
+  add.onclick = () => modal('Add job', jobFields(), async o => { await j('/jobs', 'POST', o); window.reload(); }, dl());
+  v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const x = D.jobs.find(y => y.id === b.dataset.e);
+    modal('Edit job', [...jobFields(x), { k: 'status', l: 'Status', t: 'select', v: x.status, o: [['scheduled', 'Scheduled'], ['working', 'Working on it'], ['done', 'Done']] }], async o => { await j('/jobs/' + x.id, 'PUT', o); window.reload(); }, dl()); });
+  v.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (confirm('Delete this job?')) { await j('/jobs/' + b.dataset.d, 'DELETE'); window.reload(); } });
+}
+const COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
+function staffM() {
+  v.innerHTML = `<div class="row"><h2 class="grow">Staff Management</h2><button id="add">+ Add staff</button></div><p class="mut">Phone and email are only visible here. The 4-digit PIN is what staff use to log in.</p>` +
+    (D.staff.map(s => `<div class="card job" style="--c:${s.color}"><div class="row"><div class="grow"><b>${esc(s.name)}</b><div class="mut">📞 ${esc(s.phone) || '—'} · ✉️ ${esc(s.email) || '—'} · PIN ${esc(s.pin)}</div></div>
+    <button class="sec sm" data-e="${s.id}">Edit</button><button class="red sm" data-d="${s.id}">Delete</button></div></div>`).join('') || '<div class="card mut">No staff yet.</div>');
+  const f = (s = {}) => [{ k: 'name', l: 'Name', v: s.name }, { k: 'phone', l: 'Phone (management only)', t: 'tel', v: s.phone }, { k: 'email', l: 'Email (management only)', t: 'email', v: s.email },
+    { k: 'pin', l: 'Login PIN (4 digits)', v: s.pin, max: 4 }, { k: 'color', l: 'Schedule color', t: 'color', v: s.color || COLORS[D.staff.length % 8] }];
+  add.onclick = () => modal('Add staff', f(), async o => { await j('/staff', 'POST', o); window.reload(); });
+  v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const s = D.staff.find(y => y.id === b.dataset.e); modal('Edit staff', f(s), async o => { await j('/staff/' + s.id, 'PUT', o); window.reload(); }); });
+  v.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (confirm('Delete this staff member? Their jobs become unassigned.')) { await j('/staff/' + b.dataset.d, 'DELETE'); window.reload(); } });
+}
+function custM() {
+  v.innerHTML = `<div class="row"><h2 class="grow">Customers</h2><button id="add">+ Add customer</button></div><p class="mut">Contact details are for records only — this site never sends messages.</p>` +
+    (D.customers.map(c => `<div class="card"><div class="row"><div class="grow"><b>${esc(c.name)}</b><div class="mut">📞 ${esc(c.phone) || '—'} · ✉️ ${esc(c.email) || '—'}</div></div>
+    <button class="sec sm" data-e="${c.id}">Edit</button><button class="red sm" data-d="${c.id}">Delete</button></div></div>`).join('') || '<div class="card mut">No customers yet.</div>');
+  const f = (c = {}) => [{ k: 'name', l: 'Name', v: c.name }, { k: 'phone', l: 'Phone number', t: 'tel', v: c.phone }, { k: 'email', l: 'Email', t: 'email', v: c.email }];
+  add.onclick = () => modal('Add customer', f(), async o => { await j('/customers', 'POST', o); window.reload(); });
+  v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const c = D.customers.find(y => y.id === b.dataset.e); modal('Edit customer', f(c), async o => { await j('/customers/' + c.id, 'PUT', o); window.reload(); }); });
+  v.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (confirm('Delete this customer?')) { await j('/customers/' + b.dataset.d, 'DELETE'); window.reload(); } });
+}
+
+// ---------- staff ----------
+async function staffApp() {
+  let me = await j('/me/jobs');
+  const draw = () => {
+    const now = Date.now(), mine = me.jobs, active = mine.find(x => x.status === 'working');
+    const due = mine.filter(x => x.status !== 'done' && new Date(x.date + 'T' + x.time).getTime() <= now);
+    $app.innerHTML = `<div class="wrap"><div class="nav"><b>Hi, ${esc(me.name)} 👋</b><span class="sp"></span><button class="sec sm" id="lo">Log out</button></div>
+    ${active ? `<div class="card" style="border-color:#38bdf8"><b>Currently working:</b> ${esc(active.clientName)} <button class="sm" id="cur">Open job</button></div>` : due.length ? `<div class="card" style="border-color:#fbbf24"><b>Job time!</b> ${esc(due[0].clientName)} <button class="sm" id="cur">Open job</button></div>` : ''}
+    <h2>My Schedule</h2>${schedule(mine, [{ id: 'me', color: me.color }].map(x => ({ ...x, id: mine[0]?.staffId })), false).replace(/--c:#64748b/g, `--c:${me.color}`)}
+    <div class="card mut">Tap a job below to update its status.</div>${mine.filter(x => x.status !== 'done').map(x => `<button class="sec" style="width:100%;margin-bottom:8px;text-align:left" data-o="${x.id}">${fmtD(x.date)} ${fmtT(x.time)} — ${esc(x.clientName)}</button>`).join('')}</div>`;
+    lo.onclick = logout; const cur = document.getElementById('cur'); const t = active || due[0];
+    if (cur) cur.onclick = () => jobPage(t);
+    document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => jobPage(mine.find(x => x.id === b.dataset.o)));
+    if (due.length && !dismissed.has(due[0].id) && !document.querySelector('.full')) { dismissed.add(due[0].id); jobPage(due[0]); }
+  };
+  const jobPage = x => {
+    const p = document.createElement('div'); p.className = 'full';
+    p.innerHTML = `<div class="center"><h1>${esc(x.clientName)}</h1><div class="mut">${fmtD(x.date)} · ${fmtT(x.time)}</div>${x.location ? `<div>📍 <a style="color:var(--pri)" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(x.location)}">${esc(x.location)}</a></div>` : ''}${x.notes ? `<div class="card">${esc(x.notes)}</div>` : ''}
+    <span class="chip ${x.status}">${label(x.status)}</span><textarea id="nt" rows="2" placeholder="Notes (optional) e.g. issues, blocked driveway" style="max-width:340px">${esc(x.staffNote || '')}</textarea>
+    <button class="big" id="w" ${x.status !== 'scheduled' ? 'disabled style="opacity:.4"' : ''}>▶ Working on it</button><button class="big" id="d" style="background:#4ade80">✔ Done</button><div class="err" id="e"></div><button class="sec" id="c">Close</button></div>`;
+    document.body.appendChild(p);
+    const set = async s => { try { await j('/me/jobs/' + x.id, 'PUT', { status: s, note: nt.value }); me = await j('/me/jobs'); p.remove(); draw(); } catch (e) { p.querySelector('#e').textContent = e.message; } };
+    p.querySelector('#w').onclick = () => set('working'); p.querySelector('#d').onclick = () => confirm('Mark this job as done?') && set('done'); p.querySelector('#c').onclick = () => p.remove();
+  };
+  clearInterval(timer); timer = setInterval(async () => { try { me = await j('/me/jobs'); if (!document.querySelector('.full')) draw(); } catch {} }, 30000); draw();
+}
+
+if (token && role === 'mgmt') mgmtApp().catch(logout); else if (token && role === 'staff') staffApp().catch(logout); else chooser();
+</script></body></html>
