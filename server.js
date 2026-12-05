@@ -1,4 +1,4 @@
-const express = require('express'), fs = require('fs'), path = require('path'), crypto = require('crypto'), PDFDocument = require('pdfkit');
+const express = require('express'), fs = require('fs'), path = require('path'), crypto = require('crypto'), PDFDocument = require('pdfkit'), webpush = require('web-push');
 const app = express();
 app.use(express.json({ limit: '100kb' }));
 
@@ -13,6 +13,26 @@ const save = () => { fs.writeFileSync(FILE + '.tmp', JSON.stringify(db)); fs.ren
 const uid = () => crypto.randomBytes(6).toString('hex');
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 
+// ---- push notifications (staff + management only; customers are never messaged) ----
+db.subs = db.subs || []; db.notifs = db.notifs || [];
+if (!db.vapid) { db.vapid = webpush.generateVAPIDKeys(); save(); }
+const VAPID_PUB = process.env.VAPID_PUBLIC || db.vapid.publicKey, VAPID_PRIV = process.env.VAPID_PRIVATE || db.vapid.privateKey;
+webpush.setVapidDetails('mailto:' + (process.env.VAPID_EMAIL || 'admin@example.com'), VAPID_PUB, VAPID_PRIV);
+const TZ = process.env.TIMEZONE || 'America/New_York';
+async function notify(match, title, body) {
+  let sent = 0;
+  await Promise.all(db.subs.filter(match).map(s => webpush.sendNotification(s.sub, JSON.stringify({ title, body, url: '/' }), { TTL: 3600, urgency: 'high' })
+    .then(() => sent++).catch(e => { if (e.statusCode === 404 || e.statusCode === 410) db.subs = db.subs.filter(x => x !== s); })));
+  save(); return sent;
+}
+const toStaff = id => s => s.role === 'staff' && s.staffId === id, toMgmt = s => s.role === 'mgmt';
+// job-start reminders (business-local time)
+setInterval(() => {
+  const now = new Date().toLocaleString('sv-SE', { timeZone: TZ }).slice(0, 16);
+  db.jobs.forEach(j => { if (j.status === 'scheduled' && !j.reminded && j.staffId && (j.date + ' ' + j.time) <= now) { j.reminded = true; notify(toStaff(j.staffId), '⏰ Time to go!', `${j.clientName} — ${j.time}${j.location ? ' · ' + j.location : ''}`); } });
+  save();
+}, 60000);
+
 // ---- sessions + brute-force limiter ----
 const sessions = new Map(), fails = new Map();
 const blocked = ip => { const f = fails.get(ip); return f && Date.now() - f.t < 600000 && f.n >= 8; };
@@ -24,6 +44,7 @@ const auth = role => (req, res, next) => {
   req.s = s; next();
 };
 const mgr = auth('mgmt'), stf = auth('staff');
+const any = (req, res, next) => { const s = sessions.get((req.headers.authorization || '').replace('Bearer ', '')); if (!s || s.exp < Date.now()) return res.status(401).json({ error: 'Not authorized' }); req.s = s; next(); };
 
 app.get('/api/staff-names', (req, res) => res.json(db.staff.map(s => ({ id: s.id, name: s.name }))));
 app.post('/api/login/mgmt', (req, res) => {
@@ -39,7 +60,22 @@ app.post('/api/login/staff', (req, res) => {
 });
 
 // ---- management ----
-app.get('/api/data', mgr, (req, res) => res.json(db));
+app.get('/api/data', mgr, (req, res) => res.json({ staff: db.staff, customers: db.customers, jobs: db.jobs, invoices: db.invoices, notifs: db.notifs.slice(-30).reverse(),
+  alertStaff: [...new Set(db.subs.filter(s => s.role === 'staff').map(s => s.staffId))], mgmtDevices: db.subs.filter(toMgmt).length }));
+app.get('/api/push/key', (req, res) => res.json({ key: VAPID_PUB }));
+app.post('/api/push/subscribe', any, (req, res) => {
+  const sub = req.body; if (!sub || !sub.endpoint) return res.status(400).json({ error: 'Bad subscription' });
+  db.subs = db.subs.filter(x => x.sub.endpoint !== sub.endpoint); db.subs.push({ role: req.s.role, staffId: req.s.staffId || '', sub }); save(); res.json({ ok: true });
+});
+app.post('/api/notify', mgr, async (req, res) => {
+  const t = str(req.body.target, 20), title = str(req.body.title, 60), body = str(req.body.body, 200);
+  if (!title || !body) return res.status(400).json({ error: 'Title and message are required' });
+  const m = t === 'all' ? (s => s.role === 'staff') : t === 'mgmt' ? toMgmt : toStaff(t);
+  const sent = await notify(m, title, body);
+  const who = t === 'all' ? 'All staff' : t === 'mgmt' ? 'Management' : (db.staff.find(x => x.id === t) || {}).name || 'Staff';
+  db.notifs.push({ id: uid(), at: new Date().toISOString(), title, body, who, sent }); db.notifs = db.notifs.slice(-100); save();
+  res.json({ sent });
+});
 
 const staffFields = b => {
   const o = { name: str(b.name, 80), phone: str(b.phone, 40), email: str(b.email, 120), pin: str(b.pin, 4), color: /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#3b82f6' };
@@ -51,7 +87,7 @@ const wrap = fn => (req, res) => { try { res.json(fn(req) ?? { ok: true }); save
 
 app.post('/api/staff', mgr, wrap(r => { const s = { id: uid(), ...staffFields(r.body) }; db.staff.push(s); return s; }));
 app.put('/api/staff/:id', mgr, wrap(r => { const s = db.staff.find(x => x.id === r.params.id); if (!s) throw new Error('Not found'); Object.assign(s, staffFields(r.body)); return s; }));
-app.delete('/api/staff/:id', mgr, wrap(r => { db.staff = db.staff.filter(x => x.id !== r.params.id); db.jobs.forEach(j => { if (j.staffId === r.params.id) j.staffId = ''; }); }));
+app.delete('/api/staff/:id', mgr, wrap(r => { db.subs = db.subs.filter(x => x.staffId !== r.params.id); db.staff = db.staff.filter(x => x.id !== r.params.id); db.jobs.forEach(j => { if (j.staffId === r.params.id) j.staffId = ''; }); }));
 
 const custFields = b => { const o = { name: str(b.name, 80), phone: str(b.phone, 40), email: str(b.email, 120) }; if (!o.name) throw new Error('Name is required'); return o; };
 app.post('/api/customers', mgr, wrap(r => { const c = { id: uid(), ...custFields(r.body) }; db.customers.push(c); return c; }));
@@ -65,10 +101,11 @@ const jobFields = b => {
   o.customerId = (db.customers.find(c => c.name.toLowerCase() === o.clientName.toLowerCase()) || {}).id || '';
   return o;
 };
-app.post('/api/jobs', mgr, wrap(r => { const j = { id: uid(), status: 'scheduled', ...jobFields(r.body) }; db.jobs.push(j); return j; }));
+app.post('/api/jobs', mgr, wrap(r => { const j = { id: uid(), status: 'scheduled', ...jobFields(r.body) }; db.jobs.push(j); if (j.staffId) notify(toStaff(j.staffId), '📋 New job assigned', `${j.clientName} — ${j.date} at ${j.time}`); return j; }));
 app.put('/api/jobs/:id', mgr, wrap(r => {
   const j = db.jobs.find(x => x.id === r.params.id); if (!j) throw new Error('Not found');
-  Object.assign(j, jobFields(r.body));
+  const old = j.staffId + j.date + j.time; Object.assign(j, jobFields(r.body));
+  if (j.staffId && old !== j.staffId + j.date + j.time) { j.reminded = false; notify(toStaff(j.staffId), '📝 Job updated', `${j.clientName} — ${j.date} at ${j.time}`); }
   if (['scheduled', 'working', 'done'].includes(r.body.status)) setStatus(j, r.body.status);
   return j;
 }));
@@ -76,9 +113,9 @@ app.delete('/api/jobs/:id', mgr, wrap(r => { db.jobs = db.jobs.filter(x => x.id 
 
 function setStatus(j, status) {
   j.status = status;
-  if (status === 'working' && !j.startedAt) j.startedAt = new Date().toISOString();
+  if (status === 'working' && !j.startedAt) { j.startedAt = new Date().toISOString(); notify(toMgmt, '🚜 Job started', j.clientName); }
   if (status === 'done') {
-    j.doneAt = new Date().toISOString();
+    j.doneAt = new Date().toISOString(); notify(toMgmt, '✅ Job done', `${j.clientName} — invoice is ready for a price`);
     if (!db.invoices.some(i => i.jobId === j.id)) db.invoices.push({ id: uid(), jobId: j.id, number: 1001 + db.invoices.length, clientName: j.clientName, price: null, status: 'draft', createdAt: j.doneAt });
   }
 }

@@ -8,3 +8,9 @@ Internal staff + management dashboard (Express + JSON storage).
 4. Generate a public domain under Settings → Networking.
 
 Run locally: `npm install && npm start`
+
+## Install as an app + push notifications
+- Staff/management open the site on their phone: Android/Chrome shows **Install app**; on iPhone use Safari → Share → Add to Home Screen (iOS 16.4+, push only works from the installed app).
+- Tap **Enable alerts** after logging in. Management sends alerts from the **Notifications** tab; automatic alerts fire for new jobs, job start time, job started and job done.
+- Optional variables: `TIMEZONE` (default America/New_York, used for start-time reminders), `VAPID_EMAIL`, and `VAPID_PUBLIC`/`VAPID_PRIVATE` (otherwise keys are generated once and saved in the data volume — keep the volume or users must re-enable alerts).
+- Push requires HTTPS, which Railway provides.

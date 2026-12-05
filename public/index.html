@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Plow Dashboard</title><meta name="theme-color" content="#0b1020">
+<title>Plow Dashboard</title><meta name="theme-color" content="#0b1020"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Plow HQ">
 <style>
 :root{--bg:#0b1020;--p1:#1a2238;--glass:rgba(30,41,70,.55);--line:rgba(148,163,184,.16);--tx:#e8eefc;--mut:#8b9bbd;--a:#38bdf8;--a2:#818cf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}
@@ -80,11 +80,11 @@ m.innerHTML=`<div class="glass"><h3>${title}</h3>${fields.map(f=>`<label>${f.l}<
 document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('input')?.focus();m.querySelector('#no').onclick=()=>m.remove();
 m.querySelector('#ok').onclick=async()=>{const o={};fields.forEach(f=>o[f.k]=m.querySelector('#f_'+f.k).value);try{await onSave(o);m.remove();toast('Saved ✓')}catch(e){m.querySelector('#err').textContent=e.message}}}
 // ---------- management ----------
-async function mgmtApp(){D=await j('/data');const tabs=[['invoices','💵 Invoices'],['schedule','📅 Schedule'],['sched-m','✏️ Schedule Management'],['staff','👷 Staff Management'],['customers','🧑‍🤝‍🧑 Customers']];
+async function mgmtApp(){pushSync();D=await j('/data');const tabs=[['invoices','💵 Invoices'],['schedule','📅 Schedule'],['sched-m','✏️ Schedule Management'],['staff','👷 Staff Management'],['customers','🧑‍🤝‍🧑 Customers'],['notify','🔔 Notifications']];
 const draw=()=>{const today=ymd(new Date()),tj=D.jobs.filter(x=>x.date===today),unpaid=D.invoices.filter(i=>i.status==='sent').reduce((a,i)=>a+i.price,0),paid=D.invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.price,0),dr=D.invoices.filter(i=>i.status==='draft').length;
-$app.innerHTML=`<div class="top"><div class="in"><span class="brand">❄️ Plow HQ</span>${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-t="${t[0]}">${t[1]}${t[0]==='invoices'&&dr?`<span class="b">${dr}</span>`:''}</button>`).join('')}<span class="sp"></span><button class="sec sm" id="lo">Log out</button></div></div>
+$app.innerHTML=`<div class="top"><div class="in"><span class="brand">❄️ Plow HQ</span>${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-t="${t[0]}">${t[1]}${t[0]==='invoices'&&dr?`<span class="b">${dr}</span>`:''}</button>`).join('')}<span class="sp"></span>${pwaBtns()}<button class="sec sm" id="lo">Log out</button></div></div>
 <div class="wrap"><div class="stats">${[['Jobs today',tj.length],['In progress',D.jobs.filter(x=>x.status==='working').length],['Awaiting payment',money(unpaid)],['Collected',money(paid)]].map(s=>`<div class="glass stat anim"><div class="n">${s[1]}</div><div class="l">${s[0]}</div></div>`).join('')}</div><div id="v" class="anim"></div></div>`;
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;q='';draw()});lo.onclick=logout;({invoices,schedule:schedV,'sched-m':schedM,staff:staffM,customers:custM})[tab]()};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;q='';draw()});lo.onclick=logout;({invoices,schedule:schedV,'sched-m':schedM,staff:staffM,customers:custM,notify:notifM})[tab]()};
 window.draw=draw;window.reload=async()=>{D=await j('/data');draw()};
 clearInterval(timer);timer=setInterval(async()=>{if(role!=='mgmt')return;try{D=await j('/data');if(!document.querySelector('.modal')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))draw()}catch{}},20000);draw()}
 const sOf=x=>D.staff.find(s=>s.id===x.staffId),col=x=>sOf(x)?.color||'#64748b';
@@ -136,10 +136,10 @@ add.onclick=()=>modal('Add customer',f(),async o=>{await j('/customers','POST',o
 v.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const c=D.customers.find(y=>y.id===b.dataset.e);modal('Edit customer',f(c),async o=>{await j('/customers/'+c.id,'PUT',o);window.reload()})});
 v.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(await ask('Delete this customer?')){await j('/customers/'+b.dataset.d,'DELETE');window.reload()}})}
 // ---------- staff ----------
-async function staffApp(){let me=await j('/me/jobs');
+async function staffApp(){pushSync();let me=await j('/me/jobs');
 const draw=()=>{const now=Date.now(),mine=sorted(me.jobs),act=mine.find(x=>x.status==='working'),due=mine.filter(x=>x.status!=='done'&&new Date(x.date+'T'+x.time).getTime()<=now),next=act||due[0]||mine.find(x=>x.status!=='done'),today=ymd(new Date()),doneT=mine.filter(x=>x.status==='done'&&x.date===today).length,hr=new Date().getHours();
 const g={};mine.filter(x=>x.status!=='done'||x.date===today).forEach(x=>(g[x.date]=g[x.date]||[]).push(x));
-$app.innerHTML=`<div class="top"><div class="in"><span class="brand">❄️ Plow Crew</span><span class="sp"></span><button class="sec sm" id="lo">Log out</button></div></div><div class="wrap" style="max-width:720px">
+$app.innerHTML=`<div class="top"><div class="in"><span class="brand">❄️ Plow Crew</span><span class="sp"></span>${pwaBtns()}<button class="sec sm" id="lo">Log out</button></div></div><div class="wrap" style="max-width:720px">
 <h2>${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}, ${esc(me.name.split(' ')[0])} 👋</h2><p class="mut">${mine.filter(x=>x.status!=='done').length} open jobs · ${doneT} finished today</p>
 ${next?`<div class="glass hero anim"><div class="mut">${act?'⚡ IN PROGRESS':due.includes(next)?'🔔 TIME TO GO':'⏭ UP NEXT'}</div><h3>${esc(next.clientName)}</h3><div>${fmtD(next.date)} · ${fmtT(next.time)}</div>${next.location?`<div class="mut">📍 ${esc(next.location)}</div>`:''}<div style="margin-top:14px"><button id="cur">${act?'Update status':'Open job'} →</button></div></div>`:'<div class="glass empty anim">🎉<br>All caught up — no open jobs.</div>'}
 <h2 style="margin:22px 0 4px">My Schedule</h2>${Object.keys(g).map(d=>`<div class="day">${fmtD(d)}${d===today?' · Today':''}</div>`+g[d].map(x=>`<div class="glass item" style="border-left:5px solid ${me.color};cursor:pointer" data-o="${x.id}"><div class="grow"><b>${fmtT(x.time)} · ${esc(x.clientName)}</b>${x.location?`<div class="mut">📍 ${esc(x.location)}</div>`:''}</div><span class="chip ${x.status}">${label(x.status)}</span></div>`).join('')).join('')||''}</div>`;
@@ -152,5 +152,28 @@ p.innerHTML=`<div class="center"><div class="mut">JOB</div><h1 class="title">${e
 document.body.appendChild(p);const set=async s=>{try{await j('/me/jobs/'+x.id,'PUT',{status:s,note:nt.value});me=await j('/me/jobs');p.remove();draw();toast(s==='done'?'Job complete! 🎉':'Status updated — good luck! ❄️')}catch(e){p.querySelector('#e').textContent=e.message}};
 p.querySelector('#w').onclick=()=>set('working');p.querySelector('#d').onclick=async()=>{if(await ask('Mark this job as done?'))set('done')};p.querySelector('#c').onclick=()=>p.remove()};
 clearInterval(timer);timer=setInterval(async()=>{try{me=await j('/me/jobs');if(!document.querySelector('.full,.modal'))draw()}catch{}},30000);draw()}
+
+// ---------- app install + push ----------
+let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iphone|ipad|ipod/i.test(navigator.userAgent),canPush='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;document.querySelectorAll('.instbtn').forEach(b=>b.style.display='')});
+addEventListener('appinstalled',()=>{deferred=null;document.querySelectorAll('.instbtn').forEach(b=>b.remove());toast('App installed 🎉')});
+function pwaBtns(){const on=canPush&&Notification.permission==='granted';
+return (standalone?'':`<button class="sec sm instbtn" onclick="installApp()" ${deferred||ios?'':'style="display:none"'}>📲 Install app</button>`)+(canPush||ios?`<button class="sec sm alertbtn" onclick="enableAlerts()">${on?'🔔 Alerts on':'🔕 Enable alerts'}</button>`:'')}
+async function installApp(){if(deferred){deferred.prompt();await deferred.userChoice;deferred=null}else info('Install on iPhone / iPad','Tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. Open the app from your home screen, then tap <b>Enable alerts</b> to get push notifications.')}
+function info(t,h){const m=document.createElement('div');m.className='modal';m.onclick=e=>{if(e.target===m)m.remove()};m.innerHTML=`<div class="glass"><h3>${t}</h3><p>${h}</p><button id="x">Got it</button></div>`;document.body.appendChild(m);m.querySelector('#x').onclick=()=>m.remove()}
+const b64=s=>{s=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function subscribe(){const reg=await navigator.serviceWorker.ready,{key}=await(await fetch('/api/push/key')).json();let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)});await j('/push/subscribe','POST',sub.toJSON())}
+async function enableAlerts(){if(!canPush)return info('Alerts need the installed app','On iPhone/iPad, first tap <b>Share → Add to Home Screen</b>, open the app from your home screen, then tap Enable alerts. (Requires iOS 16.4 or newer.)');
+try{if(Notification.permission==='denied')return info('Alerts are blocked','Turn notifications back on for this site/app in your device or browser settings, then try again.');
+if(await Notification.requestPermission()!=='granted')return toast('Alerts not enabled',1);await subscribe();document.querySelectorAll('.alertbtn').forEach(b=>b.textContent='🔔 Alerts on');toast('Alerts enabled 🔔')}catch(e){toast(e.message,1)}}
+async function pushSync(){if(canPush&&Notification.permission==='granted')try{await subscribe()}catch{}}
+function notifM(){const opts=[['all','👥 All staff'],...D.staff.map(s=>[s.id,'👷 '+s.name]),['mgmt','🛡️ Management']];
+v.innerHTML=`<h2>Notifications</h2><p class="mut">Push alerts go to staff and management devices only — never to customers. Staff must install the app and tap “Enable alerts”.</p>
+<div class="glass" style="margin-bottom:16px"><label style="margin-top:0">Send to</label><select id="nt_t">${opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select><label>Title</label><input id="nt_h" maxlength="60" placeholder="e.g. Storm incoming ❄️"><label>Message</label><textarea id="nt_b" rows="3" maxlength="200" placeholder="e.g. Heavy snow tonight — be at the yard by 4 AM."></textarea><div style="margin-top:12px"><button id="nt_s">🔔 Send notification</button></div></div>
+<div class="glass" style="margin-bottom:16px"><b>Who has alerts on</b><div class="pills" style="margin-top:10px">${D.staff.map(s=>`<span class="pill ${D.alertStaff.includes(s.id)?'on':''}">${esc(s.name)} ${D.alertStaff.includes(s.id)?'✓':'✗'}</span>`).join('')||'<span class="mut">No staff yet.</span>'}<span class="pill ${D.mgmtDevices?'on':''}">Management devices: ${D.mgmtDevices}</span></div>
+<p class="mut" style="margin-bottom:0">Automatic alerts: new/changed job assigned, job start time reached (to staff); job started and job done (to management).</p></div>
+<h3 style="margin-bottom:10px">Recent</h3>`+(D.notifs.map(n=>`<div class="glass item"><div class="grow"><b>${esc(n.title)}</b><div class="mut">${esc(n.body)}</div></div><span class="mut">${esc(n.who)} · ${n.sent} device${n.sent==1?'':'s'}<br>${new Date(n.at).toLocaleString()}</span></div>`).join('')||'<div class="glass empty">Nothing sent yet.</div>');
+nt_s.onclick=async()=>{try{const r=await j('/notify','POST',{target:nt_t.value,title:nt_h.value,body:nt_b.value});toast(`Sent to ${r.sent} device${r.sent==1?'':'s'}`);window.reload()}catch(e){toast(e.message,1)}}}
 if(token&&role==='mgmt')mgmtApp().catch(logout);else if(token&&role==='staff')staffApp().catch(logout);else chooser();
 </script></body></html>
