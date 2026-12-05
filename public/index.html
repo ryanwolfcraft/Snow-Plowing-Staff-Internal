@@ -1,178 +1,156 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Plow Dashboard</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plow Dashboard</title><meta name="theme-color" content="#0b1020">
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--tx:#e2e8f0;--mut:#94a3b8;--pri:#38bdf8}
-*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-h1,h2,h3{margin:0 0 12px}.wrap{max-width:1000px;margin:0 auto;padding:16px}
-.center{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}
-button,input,select,textarea{font:inherit;border-radius:8px;border:1px solid var(--line);background:#0b1220;color:var(--tx);padding:10px 12px}
-button{cursor:pointer;background:var(--pri);color:#04243a;border:0;font-weight:600}button.sec{background:var(--card);color:var(--tx);border:1px solid var(--line)}
-button.red{background:#ef4444;color:#fff}button.sm{padding:5px 10px;font-size:13px}button.big{padding:18px 28px;font-size:18px;min-width:240px}
-.nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:10px;align-items:center}
-.nav button{background:transparent;color:var(--mut);border:1px solid transparent}.nav button.on{background:var(--card);color:var(--pri);border-color:var(--line)}.sp{flex:1}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.grow{flex:1;min-width:150px}.mut{color:var(--mut);font-size:13px}
-.chip{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#04243a}
-.scheduled{background:#fbbf24}.working{background:#38bdf8}.done{background:#4ade80}.draft{background:#cbd5e1}.sent{background:#fb923c}.paid{background:#4ade80}
-.job{border-left:8px solid var(--c);}.day{margin:18px 0 8px;color:var(--pri);font-weight:700}
-.pin{font-size:30px;text-align:center;letter-spacing:14px;width:190px}
-.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}
-.modal .card{width:100%;max-width:440px;max-height:92vh;overflow:auto}label{display:block;margin:8px 0 3px;color:var(--mut);font-size:13px}input,select,textarea{width:100%}
-.err{color:#f87171;min-height:20px}.full{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto}
-</style></head><body><div id="app"></div>
+:root{--bg:#0b1020;--p1:#1a2238;--glass:rgba(30,41,70,.55);--line:rgba(148,163,184,.16);--tx:#e8eefc;--mut:#8b9bbd;--a:#38bdf8;--a2:#818cf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--tx);min-height:100vh;background:radial-gradient(900px 500px at 10% -10%,#1e3a8a55,transparent),radial-gradient(800px 500px at 100% 0,#0e749055,transparent),var(--bg);background-attachment:fixed}
+h1,h2,h3{margin:0}h2{font-size:22px;letter-spacing:-.3px}.mut{color:var(--mut);font-size:13px}.grow{flex:1;min-width:140px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}#app{position:relative;z-index:1}
+button,input,select,textarea{font:inherit;color:var(--tx);border-radius:12px;border:1px solid var(--line);background:rgba(8,13,28,.6);padding:11px 13px;outline:none;transition:.18s}
+input:focus,select:focus,textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px #38bdf833}input,select,textarea{width:100%}input[type=color]{padding:3px;height:42px}
+button{cursor:pointer;border:0;font-weight:650;background:linear-gradient(135deg,var(--a),var(--a2));color:#06142a;width:auto;box-shadow:0 6px 18px #38bdf833}
+button:hover{transform:translateY(-1px);filter:brightness(1.08)}button:active{transform:scale(.96)}button:disabled{opacity:.35;pointer-events:none}
+button.sec{background:rgba(148,163,184,.12);color:var(--tx);box-shadow:none;border:1px solid var(--line)}button.red{background:linear-gradient(135deg,#f87171,#ef4444);color:#fff;box-shadow:none}button.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+.glass{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.anim{animation:up .45s cubic-bezier(.2,.8,.2,1) both}@keyframes up{from{opacity:0;transform:translateY(14px)}}@keyframes pop{from{opacity:0;transform:scale(.92)}}@keyframes shake{30%{transform:translateX(-9px)}60%{transform:translateX(9px)}}@keyframes pulse{50%{box-shadow:0 0 0 10px #38bdf800}}
+.center{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
+.logo{font-size:60px;filter:drop-shadow(0 8px 24px #38bdf8aa);animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-8px)}}
+.title{font-size:34px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,#fff,var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+.choice{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.pick{width:230px;padding:26px 18px;cursor:pointer;transition:.25s;text-align:center}.pick:hover{transform:translateY(-6px);border-color:var(--a);box-shadow:0 18px 40px #0006}.pick .ic{font-size:40px}.pick b{display:block;font-size:18px;margin-top:6px}
+.dots{display:flex;gap:14px;margin:6px 0}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mut);transition:.15s}.dots i.on{background:var(--a);border-color:var(--a);transform:scale(1.15)}.dots.shake{animation:shake .4s}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px}.pad button{height:62px;font-size:22px;background:rgba(148,163,184,.12);color:var(--tx);box-shadow:none;border:1px solid var(--line)}.pad button:hover{background:rgba(56,189,248,.2)}
+.err{color:var(--bad);min-height:20px;font-size:14px}
+.top{position:sticky;top:0;z-index:5;backdrop-filter:blur(16px);background:#0b1020cc;border-bottom:1px solid var(--line)}.top .in{max-width:1100px;margin:auto;padding:10px 16px;display:flex;gap:6px;align-items:center;overflow-x:auto}
+.brand{font-weight:800;margin-right:10px;white-space:nowrap}.tab{background:transparent;color:var(--mut);box-shadow:none;padding:9px 14px;border-radius:99px;white-space:nowrap}.tab.on{background:linear-gradient(135deg,#38bdf826,#818cf826);color:#fff;border:1px solid #38bdf855}.tab .b{background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;font-size:11px;margin-left:6px}.sp{flex:1}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 90px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{padding:14px 16px}.stat .n{font-size:28px;font-weight:800;letter-spacing:-1px}.stat .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pill{background:rgba(148,163,184,.1);color:var(--mut);box-shadow:none;border:1px solid var(--line);padding:6px 13px;border-radius:99px;font-size:13px}.pill.on{background:var(--a);color:#06142a}
+.chip{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.scheduled{background:#fbbf2426;color:#fbbf24}.working{background:#38bdf826;color:#38bdf8}.done,.paid{background:#34d39926;color:#34d399}.draft{background:#94a3b833;color:#cbd5e1}.sent{background:#fb923c26;color:#fb923c}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;box-shadow:0 4px 12px #0005}
+.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px;transition:.2s}.item:hover{border-color:#38bdf866;transform:translateX(3px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}.col{min-height:160px}.col h4{margin:0 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}.col.today h4{color:var(--a)}.col.today{outline:1px solid #38bdf866;border-radius:var(--r);background:#38bdf80d}
+.col>div.ph{padding:8px}.ev{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 18%,#0b1020);border-radius:10px;padding:8px 10px;margin-bottom:8px;cursor:pointer;transition:.18s;font-size:13px}.ev:hover{transform:scale(1.03);box-shadow:0 8px 20px #0006}.ev b{display:block}.ev.dn{opacity:.6}.ev.wk{animation:pulse 1.8s infinite}
+.day{margin:20px 0 8px;font-weight:700;color:var(--a)}.empty{text-align:center;padding:38px;color:var(--mut)}
+.modal{position:fixed;inset:0;background:#02061099;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px;z-index:30;animation:up .2s}.modal .glass{background:#141c33;width:100%;max-width:450px;max-height:92vh;overflow:auto;animation:pop .25s}
+label{display:block;margin:12px 0 5px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.full{position:fixed;inset:0;z-index:25;overflow:auto;background:radial-gradient(700px 400px at 50% 0,#1e3a8a66,transparent),var(--bg);animation:up .3s}
+.steps{display:flex;gap:6px;width:100%;max-width:420px}.step{flex:1;padding:12px 6px;border-radius:12px;border:1px solid var(--line);color:var(--mut);font-size:13px;font-weight:700}.step.on{background:linear-gradient(135deg,var(--a),var(--a2));color:#06142a;border:0}.step.past{color:var(--ok);border-color:#34d39955}
+.hero{border:1px solid #38bdf866;background:linear-gradient(135deg,#38bdf81f,#818cf81f);padding:20px;margin-bottom:18px}.hero h3{font-size:24px;margin:4px 0}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;align-items:center}.toast{background:#1b2542;border:1px solid var(--line);padding:11px 18px;border-radius:99px;box-shadow:0 10px 30px #0008;animation:up .3s}.toast.bad{border-color:var(--bad)}
+.price{position:relative;width:120px}.price span{position:absolute;left:12px;top:11px;color:var(--mut)}.price input{padding-left:26px}
+@media(max-width:640px){.pad{grid-template-columns:repeat(3,70px)}.title{font-size:28px}}
+</style></head><body><canvas id="snow"></canvas><div id="app"></div><div id="toasts"></div>
 <script>
-const $app = document.getElementById('app');
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let token = sessionStorage.getItem('t'), role = sessionStorage.getItem('r'), D = null, tab = 'schedule', timer = null, dismissed = new Set();
-async function api(p, m = 'GET', b) {
-  const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: b ? JSON.stringify(b) : undefined });
-  if (r.status === 401 && token) { logout(); throw new Error('Session expired'); }
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Error');
-  return r;
-}
-const j = async (...a) => (await api(...a)).json();
-function logout() { sessionStorage.clear(); token = role = null; clearInterval(timer); document.querySelectorAll('.modal,.full').forEach(e => e.remove()); chooser(); }
-const fmtD = d => new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-const fmtT = t => new Date('2000-01-01T' + t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const money = n => n == null ? '—' : '$' + Number(n).toFixed(2);
-const label = s => ({ scheduled: 'Scheduled', working: 'Working on it', done: 'Done', draft: 'Needs price', sent: 'Sent', paid: 'Paid' }[s]);
-
-function chooser() {
-  $app.innerHTML = `<div class="center"><h1>❄️ Plow Dashboard</h1><p class="mut">Internal use only</p>
-  <button class="big" id="s">Staff Login</button><button class="big sec" id="m">Management Login</button></div>`;
-  s.onclick = staffLogin; m.onclick = mgmtLogin;
-}
-async function mgmtLogin() {
-  $app.innerHTML = `<div class="center"><h2>Management Code</h2><input id="c" class="pin" inputmode="numeric" maxlength="4" type="password" autofocus>
-  <div class="err" id="e"></div><button class="sec" id="b">Back</button></div>`;
-  b.onclick = chooser;
-  c.oninput = async () => { if (c.value.length < 4) return;
-    try { const r = await fetch('/api/login/mgmt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c.value }) }); const d = await r.json();
-      if (!r.ok) throw new Error(d.error); token = d.token; role = 'mgmt'; sessionStorage.setItem('t', token); sessionStorage.setItem('r', role); mgmtApp();
-    } catch (x) { e.textContent = x.message; c.value = ''; } };
-}
-async function staffLogin() {
-  const names = await (await fetch('/api/staff-names')).json();
-  $app.innerHTML = `<div class="center"><h2>Staff Login</h2><select id="n" style="max-width:260px">${names.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('') || '<option value="">No staff yet</option>'}</select>
-  <input id="c" class="pin" inputmode="numeric" maxlength="4" type="password" placeholder="••••"><div class="err" id="e"></div><button class="sec" id="b">Back</button></div>`;
-  b.onclick = chooser;
-  c.oninput = async () => { if (c.value.length < 4) return;
-    try { const r = await fetch('/api/login/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staffId: n.value, pin: c.value }) }); const d = await r.json();
-      if (!r.ok) throw new Error(d.error); token = d.token; role = 'staff'; sessionStorage.setItem('t', token); sessionStorage.setItem('r', role); staffApp();
-    } catch (x) { e.textContent = x.message; c.value = ''; } };
-}
-
-// ---------- shared UI ----------
-function schedule(jobs, staff, showStaff) {
-  if (!jobs.length) return '<div class="card mut">Nothing scheduled.</div>';
-  const days = {}; [...jobs].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).forEach(x => (days[x.date] = days[x.date] || []).push(x));
-  const today = new Date().toLocaleDateString('en-CA');
-  return Object.keys(days).map(d => `<div class="day">${fmtD(d)}${d === today ? ' · Today' : ''}</div>` + days[d].map(x => {
-    const s = staff.find(y => y.id === x.staffId);
-    return `<div class="card job" style="--c:${s ? s.color : '#64748b'}"><div class="row"><div class="grow"><b>${fmtT(x.time)}</b> · ${esc(x.clientName)}${x.location ? `<div class="mut">📍 ${esc(x.location)}</div>` : ''}${x.notes ? `<div class="mut">${esc(x.notes)}</div>` : ''}</div>
-    ${showStaff ? `<span class="mut">${s ? esc(s.name) : 'Unassigned'}</span>` : ''}<span class="chip ${x.status}">${label(x.status)}</span></div></div>`;
-  }).join('')).join('');
-}
-function modal(title, fields, onSave, extra = '') {
-  const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="card"><h3>${title}</h3>${fields.map(f => `<label>${f.l}</label>` + (f.t === 'select' ? `<select id="f_${f.k}">${f.o.map(o => `<option value="${esc(o[0])}" ${o[0] == f.v ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>` :
-    f.t === 'area' ? `<textarea id="f_${f.k}" rows="3">${esc(f.v)}</textarea>` : `<input id="f_${f.k}" type="${f.t || 'text'}" value="${esc(f.v)}" ${f.max ? `maxlength="${f.max}"` : ''} ${f.list ? 'list="dl"' : ''}>`)).join('')}
-    ${extra}<div class="err" id="err"></div><div class="row"><button id="ok">Save</button><button class="sec" id="no">Cancel</button></div></div>`;
-  document.body.appendChild(m);
-  m.querySelector('#no').onclick = () => m.remove();
-  m.querySelector('#ok').onclick = async () => { const o = {}; fields.forEach(f => o[f.k] = m.querySelector('#f_' + f.k).value);
-    try { await onSave(o); m.remove(); } catch (e) { m.querySelector('#err').textContent = e.message; } };
-}
-
+const $app=document.getElementById('app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token=sessionStorage.getItem('t'),role=sessionStorage.getItem('r'),D=null,tab='schedule',timer=null,dismissed=new Set(),view='week',weekStart=mon(new Date()),filt=new Set(),q='',invF='all';
+// snow
+(()=>{const c=document.getElementById('snow'),x=c.getContext('2d');let W,H,P=[];const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener('resize',rs);
+for(let i=0;i<70;i++)P.push({x:Math.random()*2e3,y:Math.random()*2e3,r:Math.random()*2.5+.6,s:Math.random()*.8+.3,d:Math.random()*6});
+(function f(){x.clearRect(0,0,W,H);x.fillStyle='#ffffffaa';P.forEach(p=>{p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.4;if(p.y>H){p.y=-5;p.x=Math.random()*W}x.beginPath();x.arc(p.x%W,p.y,p.r,0,7);x.fill()});requestAnimationFrame(f)})()})();
+function toast(m,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=m;document.getElementById('toasts').appendChild(t);setTimeout(()=>t.remove(),2800)}
+async function api(p,m='GET',b){const r=await fetch('/api'+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b?JSON.stringify(b):undefined});
+if(r.status===401&&token){logout();throw new Error('Session expired')}if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Error');return r}
+const j=async(...a)=>(await api(...a)).json();
+function logout(){sessionStorage.clear();token=role=null;clearInterval(timer);document.querySelectorAll('.modal,.full').forEach(e=>e.remove());chooser()}
+function mon(d){d=new Date(d);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+const ymd=d=>d.toLocaleDateString('en-CA'),fmtD=d=>new Date(d+'T00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}),fmtT=t=>new Date('2000-01-01T'+t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const money=n=>n==null?'—':'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const label=s=>({scheduled:'Scheduled',working:'Working on it',done:'Done',draft:'Needs price',sent:'Sent',paid:'Paid'}[s]);
+const av=(n,c)=>`<div class="av" style="background:${c||'#64748b'}">${esc((n||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase())}</div>`;
+const sorted=a=>[...a].sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time));
+function ask(msg){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="glass"><h3>Are you sure?</h3><p class="mut">${esc(msg)}</p><div class="row"><button class="red" id="y">Yes</button><button class="sec" id="n">Cancel</button></div></div>`;document.body.appendChild(m);m.querySelector('#y').onclick=()=>{m.remove();res(true)};m.querySelector('#n').onclick=()=>{m.remove();res(false)}})}
+function pinpad(el,onDone,err){let v='';const draw=()=>{el.innerHTML=`<div class="dots" id="dts">${[0,1,2,3].map(i=>`<i class="${i<v.length?'on':''}"></i>`).join('')}</div><div class="err" id="er">${err||''}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,''].map(k=>`<button data-k="${k}" ${k===''?'style="visibility:hidden"':''}>${k}</button>`).join('')}</div>`;err='';
+el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>key(b.dataset.k))};
+const key=async k=>{if(k==='⌫')v=v.slice(0,-1);else if(/\d/.test(k)&&v.length<4)v+=k;draw();if(v.length===4){try{await onDone(v)}catch(e){v='';draw();el.querySelector('#er').textContent=e.message;const d=el.querySelector('#dts');d.classList.add('shake')}}};
+const kd=e=>{if(!document.body.contains(el)){removeEventListener('keydown',kd);return}if(/^\d$/.test(e.key)||e.key==='Backspace')key(e.key==='Backspace'?'⌫':e.key)};addEventListener('keydown',kd);draw()}
+async function post(u,b){const r=await fetch('/api'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),d=await r.json();if(!r.ok)throw new Error(d.error);return d}
+function chooser(){$app.innerHTML=`<div class="center anim"><div class="logo">❄️</div><h1 class="title">Plow Dashboard</h1><p class="mut" style="margin:0">Internal use only · choose how you're signing in</p>
+<div class="choice"><div class="glass pick" id="s"><div class="ic">🚜</div><b>Staff Login</b><span class="mut">See your jobs & update status</span></div><div class="glass pick" id="m"><div class="ic">🛡️</div><b>Management Login</b><span class="mut">Invoices, schedule & team</span></div></div></div>`;s.onclick=staffLogin;m.onclick=mgmtLogin}
+function mgmtLogin(){$app.innerHTML=`<div class="center anim"><div class="logo" style="font-size:44px">🛡️</div><h2>Management Code</h2><div id="pp"></div><button class="sec sm" id="b">← Back</button></div>`;b.onclick=chooser;
+pinpad(pp,async c=>{const d=await post('/login/mgmt',{code:c});token=d.token;role='mgmt';sessionStorage.setItem('t',token);sessionStorage.setItem('r',role);mgmtApp()})}
+async function staffLogin(){const names=await(await fetch('/api/staff-names')).json();let sel=names[0]?.id;
+$app.innerHTML=`<div class="center anim"><div class="logo" style="font-size:44px">🚜</div><h2>Who's signing in?</h2><div class="row" style="justify-content:center;max-width:420px" id="nm">${names.map(n=>`<button class="pill ${n.id===sel?'on':''}" data-i="${n.id}">${esc(n.name)}</button>`).join('')||'<span class="mut">No staff added yet — ask management.</span>'}</div><div id="pp"></div><button class="sec sm" id="b">← Back</button></div>`;b.onclick=chooser;
+nm.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{sel=x.dataset.i;nm.querySelectorAll('.pill').forEach(p=>p.classList.toggle('on',p===x))});
+pinpad(pp,async p=>{const d=await post('/login/staff',{staffId:sel,pin:p});token=d.token;role='staff';sessionStorage.setItem('t',token);sessionStorage.setItem('r',role);staffApp()})}
+function modal(title,fields,onSave,extra=''){const m=document.createElement('div');m.className='modal';
+m.innerHTML=`<div class="glass"><h3>${title}</h3>${fields.map(f=>`<label>${f.l}</label>`+(f.t==='select'?`<select id="f_${f.k}">${f.o.map(o=>`<option value="${esc(o[0])}" ${o[0]==f.v?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:f.t==='area'?`<textarea id="f_${f.k}" rows="3">${esc(f.v)}</textarea>`:`<input id="f_${f.k}" type="${f.t||'text'}" value="${esc(f.v)}" ${f.max?`maxlength="${f.max}"`:''} ${f.list?'list="dl"':''} ${f.num?'inputmode="numeric"':''}>`)).join('')}${extra}<div class="err" id="err"></div><div class="row"><button id="ok">Save</button><button class="sec" id="no">Cancel</button></div></div>`;
+document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('input')?.focus();m.querySelector('#no').onclick=()=>m.remove();
+m.querySelector('#ok').onclick=async()=>{const o={};fields.forEach(f=>o[f.k]=m.querySelector('#f_'+f.k).value);try{await onSave(o);m.remove();toast('Saved ✓')}catch(e){m.querySelector('#err').textContent=e.message}}}
 // ---------- management ----------
-async function mgmtApp() {
-  D = await j('/data');
-  const tabs = [['invoices', 'Invoices'], ['schedule', 'Schedule'], ['sched-m', 'Schedule Management'], ['staff', 'Staff Management'], ['customers', 'Customers']];
-  const draw = () => {
-    $app.innerHTML = `<div class="wrap"><div class="nav">${tabs.map(t => `<button data-t="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}${t[0] === 'invoices' && D.invoices.some(i => i.status === 'draft') ? ' 🔴' : ''}</button>`).join('')}<span class="sp"></span><button class="sec sm" id="lo">Log out</button></div><div id="v"></div></div>`;
-    document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); }); lo.onclick = logout;
-    ({ invoices, schedule: () => v.innerHTML = '<h2>Schedule</h2>' + schedule(D.jobs, D.staff, true), 'sched-m': schedM, staff: staffM, customers: custM })[tab](draw);
-  };
-  const refresh = async () => { if (role !== 'mgmt') return; try { D = await j('/data'); if (!document.querySelector('.modal') && !document.activeElement.matches?.('input')) draw(); } catch {} };
-  clearInterval(timer); timer = setInterval(refresh, 20000); draw();
-  window.reload = async () => { D = await j('/data'); draw(); };
-}
-function invoices() {
-  const L = [...D.invoices].reverse();
-  v.innerHTML = '<h2>Invoices</h2><p class="mut">Invoices are created automatically when staff mark a job done. Enter the price and download — it is then marked as sent.</p>' + (L.map(i => `<div class="card"><div class="row"><div class="grow"><b>#${i.number} · ${esc(i.clientName)}</b><div class="mut">${new Date(i.createdAt).toLocaleDateString()}</div></div>
-  ${i.status === 'draft' ? `<input style="width:110px" id="p${i.id}" type="number" min="0" step="0.01" placeholder="Price $"><button class="sm" data-dl="${i.id}">Download</button>` : `<b>${money(i.price)}</b><button class="sec sm" data-dl="${i.id}">Re-download</button>`}
-  <span class="chip ${i.status}">${label(i.status)}</span>
-  ${i.status === 'sent' ? `<button class="sm" data-paid="${i.id}">Mark paid</button>` : ''}${i.status === 'paid' ? `<button class="sec sm" data-unpaid="${i.id}">Undo</button>` : ''}</div></div>`).join('') || '<div class="card mut">No invoices yet.</div>');
-  v.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => { const id = b.dataset.dl, pi = document.getElementById('p' + id);
-    try { const r = await api(`/invoices/${id}/download`, 'POST', { price: pi ? pi.value : undefined }); const blob = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = 'Invoice-' + D.invoices.find(x => x.id === id).number + '.pdf'; a.click(); await window.reload(); } catch (e) { alert(e.message); } });
-  v.querySelectorAll('[data-paid]').forEach(b => b.onclick = async () => { await j(`/invoices/${b.dataset.paid}/paid`, 'PUT', {}); window.reload(); });
-  v.querySelectorAll('[data-unpaid]').forEach(b => b.onclick = async () => { await j(`/invoices/${b.dataset.unpaid}/paid`, 'PUT', { paid: false }); window.reload(); });
-}
-function jobFields(x = {}) {
-  return [{ k: 'clientName', l: 'Client name', v: x.clientName, list: 1 }, { k: 'staffId', l: 'Staff member', t: 'select', v: x.staffId, o: [['', 'Unassigned'], ...D.staff.map(s => [s.id, s.name])] },
-  { k: 'date', l: 'Date', t: 'date', v: x.date }, { k: 'time', l: 'Time', t: 'time', v: x.time }, { k: 'location', l: 'Location / address (optional)', v: x.location }, { k: 'notes', l: 'Notes (optional)', t: 'area', v: x.notes }];
-}
-const dl = () => `<datalist id="dl">${D.customers.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>`;
-function schedM() {
-  v.innerHTML = `<div class="row"><h2 class="grow">Schedule Management</h2><button id="add">+ Add job</button></div>` + (D.jobs.length ? [...D.jobs].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map(x => {
-    const s = D.staff.find(y => y.id === x.staffId);
-    return `<div class="card job" style="--c:${s ? s.color : '#64748b'}"><div class="row"><div class="grow"><b>${esc(x.clientName)}</b><div class="mut">${fmtD(x.date)} · ${fmtT(x.time)} · ${s ? esc(s.name) : 'Unassigned'}</div></div><span class="chip ${x.status}">${label(x.status)}</span>
-    <button class="sec sm" data-e="${x.id}">Edit</button><button class="red sm" data-d="${x.id}">Delete</button></div></div>`;
-  }).join('') : '<div class="card mut">No jobs yet.</div>') + dl();
-  add.onclick = () => modal('Add job', jobFields(), async o => { await j('/jobs', 'POST', o); window.reload(); }, dl());
-  v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const x = D.jobs.find(y => y.id === b.dataset.e);
-    modal('Edit job', [...jobFields(x), { k: 'status', l: 'Status', t: 'select', v: x.status, o: [['scheduled', 'Scheduled'], ['working', 'Working on it'], ['done', 'Done']] }], async o => { await j('/jobs/' + x.id, 'PUT', o); window.reload(); }, dl()); });
-  v.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (confirm('Delete this job?')) { await j('/jobs/' + b.dataset.d, 'DELETE'); window.reload(); } });
-}
-const COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
-function staffM() {
-  v.innerHTML = `<div class="row"><h2 class="grow">Staff Management</h2><button id="add">+ Add staff</button></div><p class="mut">Phone and email are only visible here. The 4-digit PIN is what staff use to log in.</p>` +
-    (D.staff.map(s => `<div class="card job" style="--c:${s.color}"><div class="row"><div class="grow"><b>${esc(s.name)}</b><div class="mut">📞 ${esc(s.phone) || '—'} · ✉️ ${esc(s.email) || '—'} · PIN ${esc(s.pin)}</div></div>
-    <button class="sec sm" data-e="${s.id}">Edit</button><button class="red sm" data-d="${s.id}">Delete</button></div></div>`).join('') || '<div class="card mut">No staff yet.</div>');
-  const f = (s = {}) => [{ k: 'name', l: 'Name', v: s.name }, { k: 'phone', l: 'Phone (management only)', t: 'tel', v: s.phone }, { k: 'email', l: 'Email (management only)', t: 'email', v: s.email },
-    { k: 'pin', l: 'Login PIN (4 digits)', v: s.pin, max: 4 }, { k: 'color', l: 'Schedule color', t: 'color', v: s.color || COLORS[D.staff.length % 8] }];
-  add.onclick = () => modal('Add staff', f(), async o => { await j('/staff', 'POST', o); window.reload(); });
-  v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const s = D.staff.find(y => y.id === b.dataset.e); modal('Edit staff', f(s), async o => { await j('/staff/' + s.id, 'PUT', o); window.reload(); }); });
-  v.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (confirm('Delete this staff member? Their jobs become unassigned.')) { await j('/staff/' + b.dataset.d, 'DELETE'); window.reload(); } });
-}
-function custM() {
-  v.innerHTML = `<div class="row"><h2 class="grow">Customers</h2><button id="add">+ Add customer</button></div><p class="mut">Contact details are for records only — this site never sends messages.</p>` +
-    (D.customers.map(c => `<div class="card"><div class="row"><div class="grow"><b>${esc(c.name)}</b><div class="mut">📞 ${esc(c.phone) || '—'} · ✉️ ${esc(c.email) || '—'}</div></div>
-    <button class="sec sm" data-e="${c.id}">Edit</button><button class="red sm" data-d="${c.id}">Delete</button></div></div>`).join('') || '<div class="card mut">No customers yet.</div>');
-  const f = (c = {}) => [{ k: 'name', l: 'Name', v: c.name }, { k: 'phone', l: 'Phone number', t: 'tel', v: c.phone }, { k: 'email', l: 'Email', t: 'email', v: c.email }];
-  add.onclick = () => modal('Add customer', f(), async o => { await j('/customers', 'POST', o); window.reload(); });
-  v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const c = D.customers.find(y => y.id === b.dataset.e); modal('Edit customer', f(c), async o => { await j('/customers/' + c.id, 'PUT', o); window.reload(); }); });
-  v.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (confirm('Delete this customer?')) { await j('/customers/' + b.dataset.d, 'DELETE'); window.reload(); } });
-}
-
+async function mgmtApp(){D=await j('/data');const tabs=[['invoices','💵 Invoices'],['schedule','📅 Schedule'],['sched-m','✏️ Schedule Management'],['staff','👷 Staff Management'],['customers','🧑‍🤝‍🧑 Customers']];
+const draw=()=>{const today=ymd(new Date()),tj=D.jobs.filter(x=>x.date===today),unpaid=D.invoices.filter(i=>i.status==='sent').reduce((a,i)=>a+i.price,0),paid=D.invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.price,0),dr=D.invoices.filter(i=>i.status==='draft').length;
+$app.innerHTML=`<div class="top"><div class="in"><span class="brand">❄️ Plow HQ</span>${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-t="${t[0]}">${t[1]}${t[0]==='invoices'&&dr?`<span class="b">${dr}</span>`:''}</button>`).join('')}<span class="sp"></span><button class="sec sm" id="lo">Log out</button></div></div>
+<div class="wrap"><div class="stats">${[['Jobs today',tj.length],['In progress',D.jobs.filter(x=>x.status==='working').length],['Awaiting payment',money(unpaid)],['Collected',money(paid)]].map(s=>`<div class="glass stat anim"><div class="n">${s[1]}</div><div class="l">${s[0]}</div></div>`).join('')}</div><div id="v" class="anim"></div></div>`;
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;q='';draw()});lo.onclick=logout;({invoices,schedule:schedV,'sched-m':schedM,staff:staffM,customers:custM})[tab]()};
+window.draw=draw;window.reload=async()=>{D=await j('/data');draw()};
+clearInterval(timer);timer=setInterval(async()=>{if(role!=='mgmt')return;try{D=await j('/data');if(!document.querySelector('.modal')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))draw()}catch{}},20000);draw()}
+const sOf=x=>D.staff.find(s=>s.id===x.staffId),col=x=>sOf(x)?.color||'#64748b';
+function invoices(){const c=k=>D.invoices.filter(i=>k==='all'||i.status===k).length,L=[...D.invoices].reverse().filter(i=>invF==='all'||i.status===invF);
+v.innerHTML=`<div class="row" style="margin-bottom:14px"><h2 class="grow">Invoices</h2><div class="pills">${[['all','All'],['draft','Needs price'],['sent','Sent'],['paid','Paid']].map(p=>`<button class="pill ${invF===p[0]?'on':''}" data-f="${p[0]}">${p[1]} · ${c(p[0])}</button>`).join('')}</div></div>
+<p class="mut">Created automatically when staff finish a job. Enter the price → Download (marks it sent) → Mark paid.</p>`+(L.map(i=>`<div class="glass item"><div class="grow"><b>#${i.number} · ${esc(i.clientName)}</b><div class="mut">${new Date(i.createdAt).toLocaleDateString()}</div></div>
+${i.status==='draft'?`<div class="price"><span>$</span><input id="p${i.id}" type="number" min="0" step="0.01" placeholder="0.00"></div><button class="sm" data-dl="${i.id}">⬇ Download</button>`:`<b style="font-size:18px">${money(i.price)}</b><button class="sec sm" data-dl="${i.id}">⬇ PDF</button>`}
+<span class="chip ${i.status}">${label(i.status)}</span>${i.status==='sent'?`<button class="sm" data-paid="${i.id}">✓ Mark paid</button>`:''}${i.status==='paid'?`<button class="sec sm" data-unpaid="${i.id}">Undo</button>`:''}</div>`).join('')||'<div class="glass empty">🧾<br>No invoices here yet.</div>');
+v.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{invF=b.dataset.f;invoices()});
+v.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const id=b.dataset.dl,pi=document.getElementById('p'+id);try{const r=await api(`/invoices/${id}/download`,'POST',{price:pi?pi.value:undefined}),blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Invoice-'+D.invoices.find(x=>x.id===id).number+'.pdf';a.click();toast('Downloaded — marked as sent');await window.reload()}catch(e){toast(e.message,1)}});
+v.querySelectorAll('[data-paid]').forEach(b=>b.onclick=async()=>{await j(`/invoices/${b.dataset.paid}/paid`,'PUT',{});toast('Marked paid 🎉');window.reload()});
+v.querySelectorAll('[data-unpaid]').forEach(b=>b.onclick=async()=>{await j(`/invoices/${b.dataset.unpaid}/paid`,'PUT',{paid:false});window.reload()})}
+function detail(x){const s=sOf(x),m=document.createElement('div');m.className='modal';m.onclick=e=>{if(e.target===m)m.remove()};
+m.innerHTML=`<div class="glass"><div class="row">${av(s?.name,col(x))}<div class="grow"><h3>${esc(x.clientName)}</h3><div class="mut">${fmtD(x.date)} · ${fmtT(x.time)}</div></div><span class="chip ${x.status}">${label(x.status)}</span></div>
+<p>👷 ${s?esc(s.name):'Unassigned'}</p>${x.location?`<p>📍 ${esc(x.location)}</p>`:''}${x.notes?`<p>📝 ${esc(x.notes)}</p>`:''}${x.staffNote?`<p>💬 Staff note: ${esc(x.staffNote)}</p>`:''}${x.startedAt?`<p class="mut">Started ${new Date(x.startedAt).toLocaleString()}</p>`:''}${x.doneAt?`<p class="mut">Finished ${new Date(x.doneAt).toLocaleString()}</p>`:''}
+<div class="row"><button id="e">Edit</button><button class="sec" id="c">Close</button></div></div>`;document.body.appendChild(m);m.querySelector('#c').onclick=()=>m.remove();m.querySelector('#e').onclick=()=>{m.remove();editJob(x)}}
+function schedV(){const days=[...Array(7)].map((_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);return d}),today=ymd(new Date()),jobs=D.jobs.filter(x=>!filt.size||filt.has(x.staffId));
+const ev=x=>`<div class="ev ${x.status==='done'?'dn':x.status==='working'?'wk':''}" style="--c:${col(x)}" data-j="${x.id}"><b>${fmtT(x.time)}</b>${esc(x.clientName)}<div class="mut">${esc(sOf(x)?.name||'Unassigned')}${x.status!=='scheduled'?' · '+label(x.status):''}</div></div>`;
+v.innerHTML=`<div class="row" style="margin-bottom:12px"><h2 class="grow">Schedule</h2><div class="pills"><button class="pill ${view==='week'?'on':''}" data-v="week">Week</button><button class="pill ${view==='list'?'on':''}" data-v="list">List</button></div>
+${view==='week'?`<button class="sec sm" id="pv">←</button><button class="sec sm" id="td">Today</button><button class="sec sm" id="nx">→</button>`:''}</div>
+<div class="pills" style="margin-bottom:14px">${D.staff.map(s=>`<button class="pill ${filt.has(s.id)?'on':''}" data-s="${s.id}" style="border-left:5px solid ${s.color}">${esc(s.name)}</button>`).join('')}</div>`+
+(view==='week'?`<div class="mut" style="margin-bottom:8px">${days[0].toLocaleDateString(undefined,{month:'short',day:'numeric'})} – ${days[6].toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</div><div class="week">${days.map(d=>`<div class="col glass ph ${ymd(d)===today?'today':''}"><h4>${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}</h4>${sorted(jobs.filter(x=>x.date===ymd(d))).map(ev).join('')||'<span class="mut">—</span>'}</div>`).join('')}</div>`:
+(()=>{const up=sorted(jobs),g={};up.forEach(x=>(g[x.date]=g[x.date]||[]).push(x));return Object.keys(g).map(d=>`<div class="day">${fmtD(d)}${d===today?' · Today':''}</div>`+g[d].map(ev).join('')).join('')||'<div class="glass empty">📅<br>Nothing scheduled.</div>'})());
+v.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;schedV()});v.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=b.dataset.s;filt.has(i)?filt.delete(i):filt.add(i);schedV()});
+v.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>detail(D.jobs.find(x=>x.id===b.dataset.j)));
+if(view==='week'){pv.onclick=()=>{weekStart.setDate(weekStart.getDate()-7);schedV()};nx.onclick=()=>{weekStart.setDate(weekStart.getDate()+7);schedV()};td.onclick=()=>{weekStart=mon(new Date());schedV()}}}
+const jobFields=(x={})=>[{k:'clientName',l:'Client name',v:x.clientName,list:1},{k:'staffId',l:'Staff member',t:'select',v:x.staffId,o:[['','Unassigned'],...D.staff.map(s=>[s.id,s.name])]},{k:'date',l:'Date',t:'date',v:x.date||ymd(new Date())},{k:'time',l:'Time',t:'time',v:x.time||'08:00'},{k:'location',l:'Location / address (optional)',v:x.location},{k:'notes',l:'Notes (optional)',t:'area',v:x.notes}];
+const dl=()=>`<datalist id="dl">${D.customers.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>`;
+function editJob(x){modal('Edit job',[...jobFields(x),{k:'status',l:'Status',t:'select',v:x.status,o:[['scheduled','Scheduled'],['working','Working on it'],['done','Done']]}],async o=>{await j('/jobs/'+x.id,'PUT',o);window.reload()},dl())}
+function schedM(){const L=sorted(D.jobs).filter(x=>(x.clientName+(sOf(x)?.name||'')).toLowerCase().includes(q.toLowerCase()));
+v.innerHTML=`<div class="row" style="margin-bottom:14px"><h2 class="grow">Schedule Management</h2><input id="q" placeholder="🔍 Search client or staff" value="${esc(q)}" style="max-width:240px"><button id="add">+ Add job</button></div>`+(L.map(x=>`<div class="glass item" style="border-left:5px solid ${col(x)}">${av(sOf(x)?.name,col(x))}<div class="grow"><b>${esc(x.clientName)}</b><div class="mut">${fmtD(x.date)} · ${fmtT(x.time)} · ${esc(sOf(x)?.name||'Unassigned')}</div></div><span class="chip ${x.status}">${label(x.status)}</span><button class="sec sm" data-e="${x.id}">Edit</button><button class="red sm" data-d="${x.id}">Delete</button></div>`).join('')||'<div class="glass empty">🗓️<br>No jobs yet — add your first one.</div>')+dl();
+q_=document.getElementById('q');q_.oninput=()=>{q=q_.value;const p=q_.selectionStart;schedM();const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)};
+add.onclick=()=>modal('Add job',jobFields(),async o=>{await j('/jobs','POST',o);window.reload()},dl());
+v.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editJob(D.jobs.find(y=>y.id===b.dataset.e)));
+v.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(await ask('Delete this job?')){await j('/jobs/'+b.dataset.d,'DELETE');toast('Job deleted');window.reload()}})}
+const COLORS=['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#ec4899','#14b8a6','#f97316'];
+function staffM(){v.innerHTML=`<div class="row" style="margin-bottom:6px"><h2 class="grow">Staff Management</h2><button id="add">+ Add staff</button></div><p class="mut">Phone & email are only visible to management. The PIN is how staff log in.</p><div class="grid">`+(D.staff.map(s=>{const n=D.jobs.filter(x=>x.staffId===s.id),d=n.filter(x=>x.status==='done').length;
+return `<div class="glass anim"><div class="row">${av(s.name,s.color)}<div class="grow"><b>${esc(s.name)}</b><div class="mut">${n.length} jobs · ${d} done</div></div></div><p class="mut" style="margin:12px 0 4px">📞 ${esc(s.phone)||'—'}<br>✉️ ${esc(s.email)||'—'}<br>🔑 PIN <span data-pin="${s.id}" style="cursor:pointer">••••</span> <small>(tap)</small></p><div class="row"><button class="sec sm" data-e="${s.id}">Edit</button><button class="red sm" data-d="${s.id}">Delete</button></div></div>`}).join('')||'<div class="glass empty" style="grid-column:1/-1">👷<br>No staff yet.</div>')+'</div>';
+const f=(s={})=>[{k:'name',l:'Name',v:s.name},{k:'phone',l:'Phone (management only)',t:'tel',v:s.phone},{k:'email',l:'Email (management only)',t:'email',v:s.email},{k:'pin',l:'Login PIN (4 digits)',v:s.pin,max:4,num:1},{k:'color',l:'Schedule color',t:'color',v:s.color||COLORS[D.staff.length%8]}];
+add.onclick=()=>modal('Add staff',f(),async o=>{await j('/staff','POST',o);window.reload()});
+v.querySelectorAll('[data-pin]').forEach(e=>e.onclick=()=>{e.textContent=e.textContent==='••••'?D.staff.find(s=>s.id===e.dataset.pin).pin:'••••'});
+v.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const s=D.staff.find(y=>y.id===b.dataset.e);modal('Edit staff',f(s),async o=>{await j('/staff/'+s.id,'PUT',o);window.reload()})});
+v.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(await ask('Delete this staff member? Their jobs become unassigned.')){await j('/staff/'+b.dataset.d,'DELETE');toast('Staff removed');window.reload()}})}
+function custM(){const L=D.customers.filter(c=>c.name.toLowerCase().includes(q.toLowerCase()));
+v.innerHTML=`<div class="row" style="margin-bottom:6px"><h2 class="grow">Customers</h2><input id="q" placeholder="🔍 Search customers" value="${esc(q)}" style="max-width:240px"><button id="add">+ Add customer</button></div><p class="mut">Contact details are for records only — this site never sends messages.</p><div class="grid">`+(L.map(c=>`<div class="glass anim"><div class="row">${av(c.name,'#6366f1')}<div class="grow"><b>${esc(c.name)}</b><div class="mut">${D.jobs.filter(x=>x.customerId===c.id).length} jobs</div></div></div><p class="mut" style="margin:12px 0">📞 ${esc(c.phone)||'—'}<br>✉️ ${esc(c.email)||'—'}</p><div class="row"><button class="sec sm" data-e="${c.id}">Edit</button><button class="red sm" data-d="${c.id}">Delete</button></div></div>`).join('')||'<div class="glass empty" style="grid-column:1/-1">🧑‍🤝‍🧑<br>No customers yet.</div>')+'</div>';
+q_=document.getElementById('q');q_.oninput=()=>{q=q_.value;const p=q_.selectionStart;custM();const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)};
+const f=(c={})=>[{k:'name',l:'Name',v:c.name},{k:'phone',l:'Phone number',t:'tel',v:c.phone},{k:'email',l:'Email',t:'email',v:c.email}];
+add.onclick=()=>modal('Add customer',f(),async o=>{await j('/customers','POST',o);window.reload()});
+v.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const c=D.customers.find(y=>y.id===b.dataset.e);modal('Edit customer',f(c),async o=>{await j('/customers/'+c.id,'PUT',o);window.reload()})});
+v.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(await ask('Delete this customer?')){await j('/customers/'+b.dataset.d,'DELETE');window.reload()}})}
 // ---------- staff ----------
-async function staffApp() {
-  let me = await j('/me/jobs');
-  const draw = () => {
-    const now = Date.now(), mine = me.jobs, active = mine.find(x => x.status === 'working');
-    const due = mine.filter(x => x.status !== 'done' && new Date(x.date + 'T' + x.time).getTime() <= now);
-    $app.innerHTML = `<div class="wrap"><div class="nav"><b>Hi, ${esc(me.name)} 👋</b><span class="sp"></span><button class="sec sm" id="lo">Log out</button></div>
-    ${active ? `<div class="card" style="border-color:#38bdf8"><b>Currently working:</b> ${esc(active.clientName)} <button class="sm" id="cur">Open job</button></div>` : due.length ? `<div class="card" style="border-color:#fbbf24"><b>Job time!</b> ${esc(due[0].clientName)} <button class="sm" id="cur">Open job</button></div>` : ''}
-    <h2>My Schedule</h2>${schedule(mine, [{ id: 'me', color: me.color }].map(x => ({ ...x, id: mine[0]?.staffId })), false).replace(/--c:#64748b/g, `--c:${me.color}`)}
-    <div class="card mut">Tap a job below to update its status.</div>${mine.filter(x => x.status !== 'done').map(x => `<button class="sec" style="width:100%;margin-bottom:8px;text-align:left" data-o="${x.id}">${fmtD(x.date)} ${fmtT(x.time)} — ${esc(x.clientName)}</button>`).join('')}</div>`;
-    lo.onclick = logout; const cur = document.getElementById('cur'); const t = active || due[0];
-    if (cur) cur.onclick = () => jobPage(t);
-    document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => jobPage(mine.find(x => x.id === b.dataset.o)));
-    if (due.length && !dismissed.has(due[0].id) && !document.querySelector('.full')) { dismissed.add(due[0].id); jobPage(due[0]); }
-  };
-  const jobPage = x => {
-    const p = document.createElement('div'); p.className = 'full';
-    p.innerHTML = `<div class="center"><h1>${esc(x.clientName)}</h1><div class="mut">${fmtD(x.date)} · ${fmtT(x.time)}</div>${x.location ? `<div>📍 <a style="color:var(--pri)" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(x.location)}">${esc(x.location)}</a></div>` : ''}${x.notes ? `<div class="card">${esc(x.notes)}</div>` : ''}
-    <span class="chip ${x.status}">${label(x.status)}</span><textarea id="nt" rows="2" placeholder="Notes (optional) e.g. issues, blocked driveway" style="max-width:340px">${esc(x.staffNote || '')}</textarea>
-    <button class="big" id="w" ${x.status !== 'scheduled' ? 'disabled style="opacity:.4"' : ''}>▶ Working on it</button><button class="big" id="d" style="background:#4ade80">✔ Done</button><div class="err" id="e"></div><button class="sec" id="c">Close</button></div>`;
-    document.body.appendChild(p);
-    const set = async s => { try { await j('/me/jobs/' + x.id, 'PUT', { status: s, note: nt.value }); me = await j('/me/jobs'); p.remove(); draw(); } catch (e) { p.querySelector('#e').textContent = e.message; } };
-    p.querySelector('#w').onclick = () => set('working'); p.querySelector('#d').onclick = () => confirm('Mark this job as done?') && set('done'); p.querySelector('#c').onclick = () => p.remove();
-  };
-  clearInterval(timer); timer = setInterval(async () => { try { me = await j('/me/jobs'); if (!document.querySelector('.full')) draw(); } catch {} }, 30000); draw();
-}
-
-if (token && role === 'mgmt') mgmtApp().catch(logout); else if (token && role === 'staff') staffApp().catch(logout); else chooser();
+async function staffApp(){let me=await j('/me/jobs');
+const draw=()=>{const now=Date.now(),mine=sorted(me.jobs),act=mine.find(x=>x.status==='working'),due=mine.filter(x=>x.status!=='done'&&new Date(x.date+'T'+x.time).getTime()<=now),next=act||due[0]||mine.find(x=>x.status!=='done'),today=ymd(new Date()),doneT=mine.filter(x=>x.status==='done'&&x.date===today).length,hr=new Date().getHours();
+const g={};mine.filter(x=>x.status!=='done'||x.date===today).forEach(x=>(g[x.date]=g[x.date]||[]).push(x));
+$app.innerHTML=`<div class="top"><div class="in"><span class="brand">❄️ Plow Crew</span><span class="sp"></span><button class="sec sm" id="lo">Log out</button></div></div><div class="wrap" style="max-width:720px">
+<h2>${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}, ${esc(me.name.split(' ')[0])} 👋</h2><p class="mut">${mine.filter(x=>x.status!=='done').length} open jobs · ${doneT} finished today</p>
+${next?`<div class="glass hero anim"><div class="mut">${act?'⚡ IN PROGRESS':due.includes(next)?'🔔 TIME TO GO':'⏭ UP NEXT'}</div><h3>${esc(next.clientName)}</h3><div>${fmtD(next.date)} · ${fmtT(next.time)}</div>${next.location?`<div class="mut">📍 ${esc(next.location)}</div>`:''}<div style="margin-top:14px"><button id="cur">${act?'Update status':'Open job'} →</button></div></div>`:'<div class="glass empty anim">🎉<br>All caught up — no open jobs.</div>'}
+<h2 style="margin:22px 0 4px">My Schedule</h2>${Object.keys(g).map(d=>`<div class="day">${fmtD(d)}${d===today?' · Today':''}</div>`+g[d].map(x=>`<div class="glass item" style="border-left:5px solid ${me.color};cursor:pointer" data-o="${x.id}"><div class="grow"><b>${fmtT(x.time)} · ${esc(x.clientName)}</b>${x.location?`<div class="mut">📍 ${esc(x.location)}</div>`:''}</div><span class="chip ${x.status}">${label(x.status)}</span></div>`).join('')).join('')||''}</div>`;
+lo.onclick=logout;document.getElementById('cur')?.addEventListener('click',()=>jobPage(next));document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>jobPage(mine.find(x=>x.id===b.dataset.o)));
+if(due.length&&!dismissed.has(due[0].id)&&!document.querySelector('.full')){dismissed.add(due[0].id);jobPage(due[0])}};
+const jobPage=x=>{document.querySelector('.full')?.remove();const p=document.createElement('div');p.className='full',i=['scheduled','working','done'].indexOf(x.status);
+p.innerHTML=`<div class="center"><div class="mut">JOB</div><h1 class="title">${esc(x.clientName)}</h1><div class="mut">${fmtD(x.date)} · ${fmtT(x.time)}</div>${x.location?`<a style="color:var(--a);font-weight:600" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(x.location)}">📍 ${esc(x.location)} — open in Maps</a>`:''}${x.notes?`<div class="glass" style="max-width:420px">📝 ${esc(x.notes)}</div>`:''}
+<div class="steps">${['Scheduled','Working on it','Done'].map((s,k)=>`<div class="step ${k===i?'on':k<i?'past':''}">${k<i?'✓ ':''}${s}</div>`).join('')}</div><textarea id="nt" rows="2" placeholder="Add a note (blocked driveway, extra salt used…)" style="max-width:420px">${esc(x.staffNote||'')}</textarea>
+<button id="w" style="width:100%;max-width:420px;padding:18px;font-size:18px" ${x.status!=='scheduled'?'disabled':''}>▶ Start — Working on it</button><button id="d" style="width:100%;max-width:420px;padding:18px;font-size:18px;background:linear-gradient(135deg,#34d399,#10b981)" ${x.status==='done'?'disabled':''}>✔ Mark Done</button><div class="err" id="e"></div><button class="sec sm" id="c">Close</button></div>`;
+document.body.appendChild(p);const set=async s=>{try{await j('/me/jobs/'+x.id,'PUT',{status:s,note:nt.value});me=await j('/me/jobs');p.remove();draw();toast(s==='done'?'Job complete! 🎉':'Status updated — good luck! ❄️')}catch(e){p.querySelector('#e').textContent=e.message}};
+p.querySelector('#w').onclick=()=>set('working');p.querySelector('#d').onclick=async()=>{if(await ask('Mark this job as done?'))set('done')};p.querySelector('#c').onclick=()=>p.remove()};
+clearInterval(timer);timer=setInterval(async()=>{try{me=await j('/me/jobs');if(!document.querySelector('.full,.modal'))draw()}catch{}},30000);draw()}
+if(token&&role==='mgmt')mgmtApp().catch(logout);else if(token&&role==='staff')staffApp().catch(logout);else chooser();
 </script></body></html>
